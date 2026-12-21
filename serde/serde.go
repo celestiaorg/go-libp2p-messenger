@@ -53,6 +53,9 @@ func Marshal(msg Message, buf []byte) (n int, err error) {
 // The data buffer should be filled using Marshal.
 func Unmarshal(msg Message, data []byte) (n int, err error) {
 	size, n := binary.Uvarint(data)
+	if n == 0 {
+		return 0, io.ErrUnexpectedEOF
+	}
 	if n < 0 {
 		return 0, fmt.Errorf("serde: varint overflow")
 	}
@@ -61,6 +64,9 @@ func Unmarshal(msg Message, data []byte) (n int, err error) {
 	}
 
 	nn := n + int(size)
+	if nn > len(data) {
+		return 0, io.ErrUnexpectedEOF
+	}
 	err = msg.Unmarshal(data[n:nn])
 	if err != nil {
 		return
