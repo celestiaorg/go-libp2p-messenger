@@ -65,3 +65,19 @@ func (rw *testRW) Read(b []byte) (n int, err error) {
 	rw.r += n
 	return
 }
+
+func TestUnmarshalTruncatedAndEmpty(t *testing.T) {
+	out := &PlainMessage{}
+
+	// Empty input should return io.ErrUnexpectedEOF, not nil error.
+	_, err := Unmarshal(out, nil)
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+
+	// Truncated varint (continuation bit set without terminating byte).
+	_, err = Unmarshal(out, []byte{0x80})
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+
+	// Length prefix larger than remaining payload should return io.ErrUnexpectedEOF instead of panicking.
+	_, err = Unmarshal(out, []byte{10, 'a', 'b'})
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+}
